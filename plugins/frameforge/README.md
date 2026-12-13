@@ -91,7 +91,21 @@ The panel server binds to 127.0.0.1 only, requires a per-launch token cookie, an
 
 ## Status
 
-The engine, panel and Blender add-on are covered by the tests above. The Resolve host is tested against a
-faked scripting API only: it has not yet been run inside DaVinci Resolve, and the Fusion comp builder,
-"render from timeline" motion source and Workflow Integration wrapper are the parts most likely to need
-adjustment on first contact.
+The engine, panel and Blender add-on are covered by the tests above.
+
+The Resolve host was run against DaVinci Resolve Studio 21.2.1 (Mac App Store edition) with
+`python3 tests/resolve_live.py`, which works in its own "FrameForge Test" project: frame capture, source trim,
+render-from-timeline, placing stills and video above the clip (cut to its exact length), Difference/Normal on
+the timeline, and the Fusion `MediaIn1 + FF_Generated > FF_Align > FF_Merge` comp all pass, and a still
+laid over its own frame in Difference comes out black.
+
+Notes from that run:
+
+- Resolve is found wherever it is installed (external drives, Studio and App Store bundles); set `RESOLVE_APP`
+  to override.
+- The App Store edition is sandboxed. It can only read and write its own container and `~/Movies`, so all media
+  goes through `~/Movies/FrameForge` (override with `FRAMEFORGE_EXCHANGE`), and its Workspace > Scripts menu
+  cannot run the panel. Start it with `~/.frameforge/FrameForge for Resolve.command`, which `install.py resolve`
+  creates. External scripting must be set to Local in Preferences > System > General.
+- Not yet run: the Workspace > Scripts launcher and the Workflow Integration wrapper on the non-App-Store
+  edition, Resolve on Windows/Linux, and any paid model call (fal, Gemini, ComfyUI, Claude).

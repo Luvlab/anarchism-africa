@@ -208,6 +208,7 @@ class FakeResolve:
         class Timeline:
             def GetName(self): return "Edit 1"
             def GetCurrentTimecode(self): return "01:00:02:00"
+            def SetCurrentTimecode(self, tc): return True
             def GetCurrentVideoItem(self): return r.tracks[1][0]
             def GetTrackCount(self, kind): return max(r.tracks)
             def AddTrack(self, kind): r.tracks[max(r.tracks) + 1] = []; return True
@@ -240,14 +241,21 @@ class ResolveHostTests(unittest.TestCase):
         ref = host.motion_reference(tempfile.mkdtemp(), "source") if os.path.isfile("/media/plate.mov") else None
         self.assertIsNone(ref)
         # V2 is occupied over the clip's range, so the still must go to a new V3 and span the whole clip
-        msg = host.import_media("/tmp/gen.png", "timeline_above")["message"]
+        d = tempfile.mkdtemp()
+        os.environ["FRAMEFORGE_EXCHANGE"] = os.path.join(d, "exchange")
+        host.exchange = os.environ["FRAMEFORGE_EXCHANGE"]
+        png, mp4 = os.path.join(d, "gen.png"), os.path.join(d, "gen.mp4")
+        for f in (png, mp4):
+            with open(f, "wb") as fh:
+                fh.write(b"x")
+        msg = host.import_media(png, "timeline_above")["message"]
         self.assertIn("V3", msg)
-        self.assertEqual((r.appended[0]["trackIndex"], r.appended[0]["recordFrame"], r.appended[0]["endFrame"]), (3, 86400, 119))
-        host.import_media("/tmp/gen.mp4", "timeline_above")
-        self.assertEqual((r.appended[1]["trackIndex"], r.appended[1]["endFrame"]), (4, 47))       # video keeps its own length
-        host.verify("/tmp/gen.mp4", "timeline_diff")
+        self.assertEqual((r.appended[0]["trackIndex"], r.appended[0]["recordFrame"], r.appended[0]["endFrame"]), (3, 86400, 120))
+        host.import_media(mp4, "timeline_above")
+        self.assertEqual((r.appended[1]["trackIndex"], r.appended[1]["endFrame"]), (4, 48))       # video keeps its own length
+        host.verify(mp4, "timeline_diff")
         self.assertEqual(r.tracks[4][0].props["CompositeMode"], 3)
-        host.verify("/tmp/gen.mp4", "timeline_normal")
+        host.verify(mp4, "timeline_normal")
         self.assertEqual(r.tracks[4][0].props["CompositeMode"], 0)
         self.assertEqual(frameforge_resolve.tc_to_frame("01:00:02:00", 24), 86448)
 

@@ -105,6 +105,11 @@ class App:
             shutil.move(ref["path"], dest)
         else:
             media.trim(ref["path"], dest, ref.get("start_s", 0.0), ref.get("duration_s"))
+            if ref.get("cleanup"):
+                try:
+                    os.remove(ref["path"])
+                except OSError:
+                    pass
         info = media.probe(dest)
         return {"asset": aid, "info": info, "name": ref.get("name", "")}
 
