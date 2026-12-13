@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FrameForge</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <strong class="brand">FrameForge</strong>
+  <span id="hostinfo" class="dim"></span>
+  <nav id="tabs">
+    <button data-tab="frame" class="on">Frame</button>
+    <button data-tab="video">Video</button>
+    <button data-tab="nodes">Node Studio</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+  <span class="grow"></span>
+  <span class="dim" title="Sum of list prices for finished runs this session. Token-billed and per-second models are not included.">spent ≈ $<b id="spent">0.00</b></span>
+  <button id="quit" title="Stop the panel server">Quit</button>
+</header>
+<main>
+<section id="tab-frame" class="tab on">
+  <div class="tools">
+    <label>Source <select id="capsrc"></select></label>
+    <button id="capture" class="primary">Grab frame</button>
+    <label class="filebtn">Open image<input type="file" id="openimg" accept="image/*"></label>
+    <hr>
+    <div class="seg" id="tool">
+      <button data-v="brush" class="on" title="Paint selection">Brush</button>
+      <button data-v="rect" title="Rectangle selection">Rect</button>
+      <button data-v="lasso" title="Freehand selection">Lasso</button>
+      <button data-v="erase" title="Erase selection">Erase</button>
+    </div>
+    <label>Brush <input type="range" id="brush" min="8" max="600" value="80"></label>
+    <button id="clearmask">Clear selection</button>
+    <hr>
+    <div class="seg" id="view">
+      <button data-v="result" class="on">Result</button>
+      <button data-v="original">Original</button>
+      <button data-v="split">Split</button>
+      <button data-v="diff" title="Pixel-change patch: black means untouched">Diff</button>
+    </div>
+    <label id="splitrow" hidden>Split <input type="range" id="split" min="0" max="100" value="50"></label>
+    <label>Zoom <input type="range" id="zoom" min="100" max="800" value="100" step="25"></label>
+    <div class="dim" id="dims"></div>
+  </div>
+  <div class="stage" id="stage"><canvas id="cv"></canvas><div id="empty">Grab the current frame or open an image to start.</div></div>
+  <div class="side">
+    <h3>Edit</h3>
+    <div class="seg" id="mode">
+      <button data-v="remove" class="on">Remove</button>
+      <button data-v="change">Change</button>
+      <button data-v="add">Add</button>
+      <button data-v="relight">Relight</button>
+      <button data-v="free">Free</button>
+    </div>
+    <div id="relight" hidden>
+      <label>Preset <select id="preset"></select></label>
+      <div class="light"><canvas id="sphere" width="72" height="72"></canvas>
+        <div><label>Direction <input type="range" id="az" min="0" max="359" value="225"></label>
+        <label>Height <input type="range" id="elv" min="-10" max="90" value="20"></label>
+        <div class="dim" id="lightdesc"></div></div></div>
+    </div>
+    <textarea id="prompt" rows="4" placeholder="What to remove"></textarea>
+    <div class="row"><button id="assist" title="Claude expands this into a precise prompt, looking at the frame">Assist</button>
+      <label class="filebtn" title="Reference image for Change/Add">Reference<input type="file" id="refimg" accept="image/*"></label>
+      <span id="refthumb"></span></div>
+    <label>Model <select id="model"></select></label>
+    <div id="opts" class="opts"></div>
+    <label>Context <select id="context"><option value="0.5">Medium crop</option><option value="0.15">Tight crop</option><option value="1.5">Wide crop</option><option value="full">Whole frame</option></select></label>
+    <label class="chk"><input type="checkbox" id="preserve" checked> Keep pixels outside the selection</label>
+    <label class="chk"><input type="checkbox" id="guide" checked> Send selection guide to the model</label>
+    <label>Feather <input type="range" id="feather" min="0" max="80" value="18"></label>
+    <button id="go" class="primary big">Generate</button>
+    <h3>Layers</h3>
+    <div id="layers" class="layers"></div>
+    <h3>Flattened frame</h3>
+    <div class="row"><select id="placement"></select><button id="send">Send to host</button></div>
+    <div class="row"><button id="tovideo">Use as video start</button><button id="dl">Download PNG</button></div>
+    <div class="row"><select id="upmodel"></select><button id="upscale">Upscale</button></div>
+  </div>
+</section>
+
+<section id="tab-video" class="tab">
+  <div class="vgrid">
+    <div class="card"><h3>Look: start frame</h3><div id="vstart" class="thumb big">none</div>
+      <div class="row"><button id="vuseflat">Use flattened frame</button><label class="filebtn">Open image<input type="file" id="vopen" accept="image/*"></label></div></div>
+    <div class="card"><h3>Motion and camera reference</h3><div id="vmotion" class="thumb big">none</div>
+      <div class="row"><select id="motsrc"></select><button id="vgrab">Grab from host</button><label class="filebtn">Open clip<input type="file" id="vopenclip" accept="video/*"></label><button id="vclear">Clear</button></div>
+      <div class="dim" id="vmotinfo"></div></div>
+    <div class="card wide"><h3>Shot</h3>
+      <textarea id="vprompt" rows="4" placeholder="e.g. Use the image as the look of the shot and follow the camera move and parallax of the reference video. After one second the car unfolds into a standing robot."></textarea>
+      <div class="row"><button id="vassist">Assist</button><label>Model <select id="vmodel"></select></label><span id="vopts" class="opts"></span>
+      <button id="vgo" class="primary">Generate video</button></div>
+      <p class="dim">Results land in the Jobs column: import them above the original clip, flip on the Difference check to verify registration, and scan for repeated frames.</p></div>
+  </div>
+</section>
+
+<section id="tab-nodes" class="tab">
+  <div class="nbar"><span class="dim">Add</span><span id="nadd"></span><span class="grow"></span><button id="nreset">Reset</button><button id="nrun" class="primary">Run graph</button></div>
+  <div id="graph"><svg id="wires"></svg></div>
+  <p class="dim pad">Click an output dot, then an input dot to wire. Click a wired input to disconnect.</p>
+</section>
+
+<section id="tab-settings" class="tab">
+  <div class="settings">
+    <h3>API keys</h3>
+    <p class="dim">Stored in ~/.frameforge/config.json (owner-only). Environment variables FAL_KEY, ANTHROPIC_API_KEY and GEMINI_API_KEY take priority. You pay providers per run; there is no subscription here.</p>
+    <label>fal.ai <input type="password" id="k-fal" autocomplete="off"></label>
+    <label>Anthropic (prompt assistant; optional after <code>ant auth login</code>) <input type="password" id="k-anthropic" autocomplete="off"></label>
+    <label>Google Gemini <input type="password" id="k-gemini" autocomplete="off"></label>
+    <h3>Prompt assistant</h3>
+    <label>Claude model <input id="amodel"></label>
+    <h3>ComfyUI (local, free)</h3>
+    <label>Server URL <input id="comfyurl"></label>
+    <label>Image workflow (API-format JSON path) <input id="wf-image" placeholder="/path/to/edit_workflow_api.json"></label>
+    <label>Video workflow (API-format JSON path) <input id="wf-video"></label>
+    <p class="dim">Workflows use the placeholders {{prompt}}, {{image}}, {{image2}}, {{mask}}, {{video}}.</p>
+    <h3>Custom models</h3>
+    <p class="dim">JSON list in the same shape as models.json: add any fal endpoint by naming its input fields.</p>
+    <textarea id="custom" rows="6" spellcheck="false"></textarea>
+    <div class="row"><button id="savecfg" class="primary">Save settings</button><span id="cfgmsg" class="dim"></span></div>
+  </div>
+</section>
+</main>
+<aside id="jobs"><h3>Jobs</h3><div id="joblist"><p class="dim">Nothing yet.</p></div></aside>
+<div id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

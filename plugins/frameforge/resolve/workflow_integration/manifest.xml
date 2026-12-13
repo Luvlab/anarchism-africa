@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<BlackmagicDesign>
+    <Plugin>
+        <Id>io.frameforge.resolve</Id>
+        <Name>FrameForge</Name>
+        <Version>0.1.0</Version>
+        <Description>Non-destructive AI VFX: layered frame edits, relighting and still-to-video.</Description>
+        <FilePath>main.js</FilePath>
+    </Plugin>
+</BlackmagicDesign>

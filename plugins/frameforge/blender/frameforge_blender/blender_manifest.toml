@@ -1,0 +1,14 @@
+schema_version = "1.0.0"
+id = "frameforge"
+version = "0.1.0"
+name = "FrameForge"
+tagline = "Non-destructive AI frame edits, relighting and still-to-video"
+maintainer = "FrameForge"
+type = "add-on"
+blender_version_min = "4.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+tags = ["Render", "Sequencer", "Compositing"]
+
+[permissions]
+network = "Sends frames and prompts to the AI providers you configure"
+files = "Writes captured frames and generated media to ~/.frameforge"
